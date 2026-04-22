@@ -1,0 +1,68 @@
+# Copyright 2026 IBM Corporation
+# Author: simon.ai@ibm.com
+#
+# Simple workload example using IBM Fusion Hub runtime
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fusion-hub-simple-job
+  namespace: fusion-tenant
+  labels:
+    app: fusion-hub-workload
+    tenant: tenant-001
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: fusion-hub-workload
+        tenant: tenant-001
+    spec:
+      runtimeClassName: fusion-hub
+      serviceAccountName: fusion-hub-sa
+      containers:
+      - name: workload
+        image: fusion-hub/registry.access.redhat.com/ubi9/ubi:latest
+        command: 
+        - bash
+        - -c
+        - |
+          echo "Starting IBM Fusion Hub workload..."
+          echo "Tenant ID: ${FUSION_HUB_TENANT_ID}"
+          echo "Namespace: ${OPENSHIFT_NAMESPACE}"
+          date > /fusion-hub/output.txt
+          echo "Workload completed successfully"
+        env:
+        - name: FUSION_HUB_TENANT_ID
+          value: "tenant-001"
+        - name: OPENSHIFT_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: OPENSHIFT_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: fusion-hub-secret
+              key: token
+        - name: RESOURCE_CPU_REQUEST
+          value: "500m"
+        - name: RESOURCE_MEMORY_REQUEST
+          value: "512Mi"
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+        volumeMounts:
+        - name: fusion-storage
+          mountPath: "/fusion-hub"
+      restartPolicy: Never
+      volumes:
+      - name: fusion-storage
+        persistentVolumeClaim:
+          claimName: fusion-hub-storage
+
+# Made with Bob

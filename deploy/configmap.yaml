@@ -1,0 +1,83 @@
+# Copyright 2026 IBM Corporation
+# Author: simon.ai@ibm.com
+#
+# ConfigMap for IBM Fusion Hub
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fusion-hub-config
+  namespace: fusion-hub-system
+  labels:
+    app: fusion-hub
+    component: config
+data:
+  fusion-hub.conf: |
+    # IBM Fusion Hub Configuration
+    
+    # Adapter Configuration
+    adapter_name: openshift
+    
+    # Network Configuration
+    enable_pod_network: true
+    network_bin_dir: /opt/cni/bin
+    network_conf_dir: /etc/cni/net.d
+    
+    # Storage Configuration
+    enable_pod_persistence: true
+    resources_cache_path: /var/lib/fusion-hub/cache
+    root_dir: /var/lib/fusion-hub
+    
+    # Runtime Configuration
+    socket_path: /var/run/fusion-hub/fusion-hub.sock
+    remote_runtime_endpoints: default:/var/run/crio/crio.sock
+    sandbox_image: registry.redhat.io/openshift4/ose-pause:latest
+    
+    # Streaming Configuration
+    stream_port: 10010
+    
+    # Logging Configuration
+    log_level: 3
+    
+  cni-config.json: |
+    {
+      "cniVersion": "0.4.0",
+      "name": "fusion-hub-network",
+      "plugins": [
+        {
+          "type": "bridge",
+          "bridge": "fusion-hub0",
+          "isGateway": true,
+          "ipMasq": true,
+          "ipam": {
+            "type": "host-local",
+            "subnet": "10.244.0.0/16",
+            "routes": [
+              { "dst": "0.0.0.0/0" }
+            ]
+          }
+        },
+        {
+          "type": "portmap",
+          "capabilities": {
+            "portMappings": true
+          }
+        }
+      ]
+    }
+    
+  tenant-config.yaml: |
+    # Tenant Configuration
+    tenants:
+      - id: tenant-001
+        namespace: fusion-tenant
+        resources:
+          cpu_limit: "4"
+          memory_limit: "8Gi"
+          storage_limit: "50Gi"
+        network_policy: enabled
+        security_context:
+          run_as_user: 1000
+          fs_group: 2000
+
+# Made with Bob

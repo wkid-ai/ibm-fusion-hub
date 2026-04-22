@@ -1,0 +1,78 @@
+---
+apiVersion: fusion.ibm.com/v1alpha1
+kind: FusionTenant
+metadata:
+  name: tenant-data-analytics
+  labels:
+    environment: production
+    size: medium
+    workload: data-analytics
+spec:
+  tenantId: "analytics-prod"
+  displayName: "Data Analytics Production"
+  description: "Medium environment optimized for data analytics with high storage"
+  
+  resources:
+    compute:
+      cpuLimit: "16"
+      cpuRequest: "8"
+      memoryLimit: "64Gi"
+      memoryRequest: "32Gi"
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+        storage-optimized: "true"
+    
+    gpu:
+      enabled: false
+    
+    storage:
+      persistentVolumes:
+      - name: analytics-raw-data
+        size: "5Ti"
+        storageClass: "ocs-storagecluster-ceph-rbd"
+        accessModes:
+        - ReadWriteOnce
+      - name: analytics-processed-data
+        size: "3Ti"
+        storageClass: "ocs-storagecluster-ceph-rbd"
+        accessModes:
+        - ReadWriteOnce
+      - name: analytics-shared-workspace
+        size: "2Ti"
+        storageClass: "ocs-storagecluster-cephfs"
+        accessModes:
+        - ReadWriteMany
+      - name: analytics-reports
+        size: "500Gi"
+        storageClass: "ocs-storagecluster-cephfs"
+        accessModes:
+        - ReadWriteMany
+      - name: analytics-cache
+        size: "1Ti"
+        storageClass: "local-ssd"  # Fast local storage for cache
+        accessModes:
+        - ReadWriteOnce
+      ephemeralStorage: "100Gi"
+  
+  networking:
+    isolation: true
+    allowedNamespaces:
+    - "fusion-hub-system"
+    - "data-ingestion"
+    - "reporting-services"
+    ingressEnabled: true
+    egressEnabled: true
+  
+  security:
+    podSecurityStandard: baseline
+    allowPrivileged: false
+    allowHostNetwork: false
+    allowHostPID: false
+  
+  quotas:
+    maxPods: 100
+    maxServices: 20
+    maxSecrets: 30
+    maxConfigMaps: 40
+
+# Made with Bob

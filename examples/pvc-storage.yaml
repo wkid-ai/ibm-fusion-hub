@@ -1,0 +1,38 @@
+# Copyright 2026 IBM Corporation
+# Author: simon.ai@ibm.com
+#
+# PersistentVolumeClaim for IBM Fusion Hub storage
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fusion-hub-storage
+  namespace: fusion-tenant
+  labels:
+    app: fusion-hub
+    tenant: tenant-001
+spec:
+  accessModes:
+  - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: ocs-storagecluster-cephfs
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fusion-hub-cache
+  namespace: fusion-hub-system
+  labels:
+    app: fusion-hub
+    component: cache
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: ocs-storagecluster-ceph-rbd
+
+# Made with Bob

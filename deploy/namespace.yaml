@@ -1,0 +1,30 @@
+# Copyright 2026 IBM Corporation
+# Author: simon.ai@ibm.com
+#
+# Namespace definitions for IBM Fusion Hub
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fusion-hub-system
+  labels:
+    app: fusion-hub
+    component: system
+    openshift.io/cluster-monitoring: "true"
+  annotations:
+    openshift.io/description: "IBM Fusion Hub system namespace"
+    openshift.io/display-name: "IBM Fusion Hub System"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fusion-tenant
+  labels:
+    app: fusion-hub
+    component: tenant
+    tenant: tenant-001
+  annotations:
+    openshift.io/description: "IBM Fusion Hub tenant namespace"
+    openshift.io/display-name: "Fusion Hub Tenant"
+
+# Made with Bob

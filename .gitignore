@@ -1,0 +1,59 @@
+# Copyright 2026 IBM Corporation
+# Author: simon.ai@ibm.com
+
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.txt
+coverage.html
+
+# Go workspace file
+go.work
+
+# Dependency directories
+vendor/
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Build artifacts
+*.o
+*.a
+*.so
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Log files
+*.log
+
+# Configuration files with secrets
+*secret*.yaml
+*credentials*.yaml
+
+# Cache directories
+.cache/
+cache/
+
+# Container image build artifacts
+*.tar
+*.tar.gz
+
+# Kubernetes generated files
+*.generated.yaml<!-- Made with Bob -->

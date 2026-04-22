@@ -1,0 +1,78 @@
+---
+apiVersion: fusion.ibm.com/v1alpha1
+kind: FusionTenant
+metadata:
+  name: tenant-gpu-ml
+  labels:
+    environment: production
+    size: large
+    workload: ml-training
+spec:
+  tenantId: "ml-team-prod"
+  displayName: "ML Training Production"
+  description: "Large GPU-enabled environment for ML model training"
+  
+  resources:
+    compute:
+      cpuLimit: "32"
+      cpuRequest: "16"
+      memoryLimit: "128Gi"
+      memoryRequest: "64Gi"
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+        workload-type: "compute-intensive"
+    
+    gpu:
+      enabled: true
+      count: 4
+      type: "nvidia.com/gpu"
+      model: "A100"
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+        gpu-model: "A100"
+    
+    storage:
+      persistentVolumes:
+      - name: ml-datasets
+        size: "2Ti"
+        storageClass: "ocs-storagecluster-ceph-rbd"
+        accessModes:
+        - ReadWriteOnce
+      - name: ml-models
+        size: "500Gi"
+        storageClass: "ocs-storagecluster-ceph-rbd"
+        accessModes:
+        - ReadWriteOnce
+      - name: ml-shared-data
+        size: "1Ti"
+        storageClass: "ocs-storagecluster-cephfs"
+        accessModes:
+        - ReadWriteMany
+      - name: ml-checkpoints
+        size: "500Gi"
+        storageClass: "ocs-storagecluster-ceph-rbd"
+        accessModes:
+        - ReadWriteOnce
+      ephemeralStorage: "200Gi"
+  
+  networking:
+    isolation: true
+    allowedNamespaces:
+    - "fusion-hub-system"
+    - "ml-shared-services"
+    ingressEnabled: true
+    egressEnabled: true
+  
+  security:
+    podSecurityStandard: baseline
+    allowPrivileged: false
+    allowHostNetwork: false
+    allowHostPID: false
+  
+  quotas:
+    maxPods: 200
+    maxServices: 30
+    maxSecrets: 50
+    maxConfigMaps: 50
+
+# Made with Bob

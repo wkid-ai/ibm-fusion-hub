@@ -1,0 +1,59 @@
+---
+apiVersion: fusion.ibm.com/v1alpha1
+kind: FusionTenant
+metadata:
+  name: tenant-small-dev
+  labels:
+    environment: development
+    size: small
+spec:
+  tenantId: "dev-team-alpha"
+  displayName: "Development Team Alpha"
+  description: "Small development environment for Team Alpha"
+  
+  resources:
+    compute:
+      cpuLimit: "4"
+      cpuRequest: "2"
+      memoryLimit: "16Gi"
+      memoryRequest: "8Gi"
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+    
+    gpu:
+      enabled: false
+    
+    storage:
+      persistentVolumes:
+      - name: dev-data
+        size: "50Gi"
+        storageClass: "ocs-storagecluster-ceph-rbd"
+        accessModes:
+        - ReadWriteOnce
+      - name: dev-shared
+        size: "20Gi"
+        storageClass: "ocs-storagecluster-cephfs"
+        accessModes:
+        - ReadWriteMany
+      ephemeralStorage: "20Gi"
+  
+  networking:
+    isolation: true
+    allowedNamespaces:
+    - "fusion-hub-system"
+    ingressEnabled: true
+    egressEnabled: true
+  
+  security:
+    podSecurityStandard: baseline
+    allowPrivileged: false
+    allowHostNetwork: false
+    allowHostPID: false
+  
+  quotas:
+    maxPods: 50
+    maxServices: 10
+    maxSecrets: 20
+    maxConfigMaps: 20
+
+# Made with Bob

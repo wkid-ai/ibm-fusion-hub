@@ -1,0 +1,271 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: fusiontenants.fusion.ibm.com
+  labels:
+    app: fusion-hub
+    component: tenant-management
+spec:
+  group: fusion.ibm.com
+  names:
+    kind: FusionTenant
+    listKind: FusionTenantList
+    plural: fusiontenants
+    singular: fusiontenant
+    shortNames:
+    - ft
+    - tenant
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    served: true
+    storage: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            required:
+            - tenantId
+            - resources
+            properties:
+              tenantId:
+                type: string
+                description: "Unique identifier for the tenant"
+                pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
+              displayName:
+                type: string
+                description: "Human-readable tenant name"
+              description:
+                type: string
+                description: "Tenant description"
+              resources:
+                type: object
+                description: "Resource allocation for the tenant"
+                properties:
+                  compute:
+                    type: object
+                    description: "CPU and memory resources"
+                    properties:
+                      cpuLimit:
+                        type: string
+                        description: "Maximum CPU cores (e.g., '4', '8', '16')"
+                        pattern: '^[0-9]+$'
+                      cpuRequest:
+                        type: string
+                        description: "Requested CPU cores (e.g., '2', '4', '8')"
+                        pattern: '^[0-9]+$'
+                      memoryLimit:
+                        type: string
+                        description: "Maximum memory (e.g., '16Gi', '32Gi', '64Gi')"
+                        pattern: '^[0-9]+[EPTGMK]i?$'
+                      memoryRequest:
+                        type: string
+                        description: "Requested memory (e.g., '8Gi', '16Gi', '32Gi')"
+                        pattern: '^[0-9]+[EPTGMK]i?$'
+                      nodeSelector:
+                        type: object
+                        description: "Node selector for compute resources"
+                        additionalProperties:
+                          type: string
+                  gpu:
+                    type: object
+                    description: "GPU resource allocation"
+                    properties:
+                      enabled:
+                        type: boolean
+                        description: "Enable GPU access for tenant"
+                        default: false
+                      count:
+                        type: integer
+                        description: "Number of GPUs to allocate"
+                        minimum: 0
+                        maximum: 16
+                      type:
+                        type: string
+                        description: "GPU type (e.g., 'nvidia.com/gpu', 'amd.com/gpu')"
+                        enum:
+                        - "nvidia.com/gpu"
+                        - "amd.com/gpu"
+                        - "intel.com/gpu"
+                      model:
+                        type: string
+                        description: "Specific GPU model (e.g., 'A100', 'V100', 'T4')"
+                      nodeSelector:
+                        type: object
+                        description: "Node selector for GPU nodes"
+                        additionalProperties:
+                          type: string
+                  storage:
+                    type: object
+                    description: "Storage resource allocation"
+                    properties:
+                      persistentVolumes:
+                        type: array
+                        description: "Persistent volume configurations"
+                        items:
+                          type: object
+                          required:
+                          - name
+                          - size
+                          properties:
+                            name:
+                              type: string
+                              description: "PVC name"
+                            size:
+                              type: string
+                              description: "Storage size (e.g., '100Gi', '1Ti')"
+                              pattern: '^[0-9]+[EPTGMK]i?$'
+                            storageClass:
+                              type: string
+                              description: "Storage class name"
+                            accessModes:
+                              type: array
+                              description: "Access modes"
+                              items:
+                                type: string
+                                enum:
+                                - ReadWriteOnce
+                                - ReadOnlyMany
+                                - ReadWriteMany
+                      ephemeralStorage:
+                        type: string
+                        description: "Ephemeral storage limit (e.g., '50Gi', '100Gi')"
+                        pattern: '^[0-9]+[EPTGMK]i?$'
+              networking:
+                type: object
+                description: "Network configuration"
+                properties:
+                  isolation:
+                    type: boolean
+                    description: "Enable network isolation"
+                    default: true
+                  allowedNamespaces:
+                    type: array
+                    description: "Namespaces allowed to communicate with tenant"
+                    items:
+                      type: string
+                  ingressEnabled:
+                    type: boolean
+                    description: "Enable ingress for tenant"
+                    default: false
+                  egressEnabled:
+                    type: boolean
+                    description: "Enable egress for tenant"
+                    default: true
+              security:
+                type: object
+                description: "Security settings"
+                properties:
+                  podSecurityStandard:
+                    type: string
+                    description: "Pod security standard level"
+                    enum:
+                    - privileged
+                    - baseline
+                    - restricted
+                    default: baseline
+                  allowPrivileged:
+                    type: boolean
+                    description: "Allow privileged containers"
+                    default: false
+                  allowHostNetwork:
+                    type: boolean
+                    description: "Allow host network access"
+                    default: false
+                  allowHostPID:
+                    type: boolean
+                    description: "Allow host PID namespace"
+                    default: false
+              quotas:
+                type: object
+                description: "Additional resource quotas"
+                properties:
+                  maxPods:
+                    type: integer
+                    description: "Maximum number of pods"
+                    minimum: 1
+                    maximum: 1000
+                  maxServices:
+                    type: integer
+                    description: "Maximum number of services"
+                    minimum: 0
+                    maximum: 100
+                  maxSecrets:
+                    type: integer
+                    description: "Maximum number of secrets"
+                    minimum: 0
+                    maximum: 100
+                  maxConfigMaps:
+                    type: integer
+                    description: "Maximum number of configmaps"
+                    minimum: 0
+                    maximum: 100
+          status:
+            type: object
+            properties:
+              phase:
+                type: string
+                description: "Current phase of tenant"
+                enum:
+                - Pending
+                - Active
+                - Terminating
+                - Failed
+              namespace:
+                type: string
+                description: "Namespace created for tenant"
+              conditions:
+                type: array
+                description: "Tenant conditions"
+                items:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                    status:
+                      type: string
+                    lastTransitionTime:
+                      type: string
+                      format: date-time
+                    reason:
+                      type: string
+                    message:
+                      type: string
+              resourcesAllocated:
+                type: object
+                description: "Actually allocated resources"
+                properties:
+                  cpu:
+                    type: string
+                  memory:
+                    type: string
+                  gpu:
+                    type: integer
+                  storage:
+                    type: string
+    additionalPrinterColumns:
+    - name: Tenant ID
+      type: string
+      jsonPath: .spec.tenantId
+    - name: CPU Limit
+      type: string
+      jsonPath: .spec.resources.compute.cpuLimit
+    - name: Memory Limit
+      type: string
+      jsonPath: .spec.resources.compute.memoryLimit
+    - name: GPU Count
+      type: integer
+      jsonPath: .spec.resources.gpu.count
+    - name: Phase
+      type: string
+      jsonPath: .status.phase
+    - name: Age
+      type: date
+      jsonPath: .metadata.creationTimestamp
+    subresources:
+      status: {}
+
+# Made with Bob
