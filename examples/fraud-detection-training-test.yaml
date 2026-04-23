@@ -1,0 +1,149 @@
+---
+# Fraud Detection Training Deployment - TEST VERSION
+# Uses compatible test image for x86_64 architecture
+# Replace with actual fraud detection image for production
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-detection-training
+  namespace: fusion-tenant-fraud-team-prod
+  labels:
+    app: fraud-detection
+    component: training
+    workload: ml-training
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fraud-detection
+      component: training
+  template:
+    metadata:
+      labels:
+        app: fraud-detection
+        component: training
+    spec:
+      # Use the tenant's service account
+      serviceAccountName: fraud-team-prod-sa
+      
+      # Node selection for GPU nodes (labels added for testing)
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+        gpu-model: "H200"
+      
+      containers:
+      - name: fraud-trainer
+        # TEST IMAGE: Using NVIDIA CUDA base (multi-arch, works on x86_64)
+        # PRODUCTION: Replace with nvcr.io/nvidia/cugraph/financial-fraud-training:2.0.0 (amd64)
+        image: nvidia/cuda:12.0.0-base-ubuntu22.04
+        imagePullPolicy: IfNotPresent
+        
+        # Command to simulate training workload
+        command: ["/bin/bash"]
+        args:
+          - -c
+          - |
+            echo "=========================================="
+            echo "Fraud Detection Training Container"
+            echo "=========================================="
+            echo ""
+            echo "Container Architecture: $(uname -m)"
+            echo "Container OS: $(cat /etc/os-release | grep PRETTY_NAME)"
+            echo ""
+            echo "Checking CUDA installation..."
+            nvcc --version 2>/dev/null || echo "CUDA compiler not available (expected in base image)"
+            echo ""
+            echo "Checking mounted volumes..."
+            echo "Data directory: /data"
+            ls -lah /data 2>/dev/null || echo "  [WARNING] Data volume not accessible"
+            echo ""
+            echo "Models directory: /trained_models"
+            ls -lah /trained_models 2>/dev/null || echo "  [WARNING] Models volume not accessible"
+            echo ""
+            echo "Environment Variables:"
+            env | grep -E "CUDA|DATA|MODEL|BATCH|EPOCH|LEARNING" | sort
+            echo ""
+            echo "Resource Limits:"
+            cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us 2>/dev/null || echo "  CPU quota: N/A"
+            cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo "  Memory limit: N/A"
+            echo ""
+            echo "=========================================="
+            echo "TEST MODE: Container running successfully"
+            echo "=========================================="
+            echo ""
+            echo "In production, replace this image with:"
+            echo "  nvcr.io/nvidia/cugraph/financial-fraud-training:2.0.0"
+            echo "  (Ensure you pull the amd64/x86_64 version)"
+            echo ""
+            echo "Keeping container alive..."
+            # Keep container running
+            tail -f /dev/null
+        
+        # Request resources (GPU resources commented out for test cluster)
+        resources:
+          requests:
+            cpu: "2"
+            memory: "8Gi"
+            # nvidia.com/gpu: "2"  # Commented out for test cluster without GPUs
+          limits:
+            cpu: "4"
+            memory: "16Gi"
+            # nvidia.com/gpu: "2"  # Commented out for test cluster without GPUs
+        
+        # Mount data and model volumes
+        volumeMounts:
+        - name: fraud-data
+          mountPath: /data
+        - name: fraud-models
+          mountPath: /trained_models
+        
+        # Environment variables for training
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0,1"
+        - name: DATA_PATH
+          value: "/data"
+        - name: MODEL_OUTPUT_PATH
+          value: "/trained_models"
+        - name: BATCH_SIZE
+          value: "1024"
+        - name: EPOCHS
+          value: "100"
+        - name: LEARNING_RATE
+          value: "0.001"
+        - name: TEST_MODE
+          value: "true"
+      
+      volumes:
+      - name: fraud-data
+        persistentVolumeClaim:
+          claimName: fraud-data
+      - name: fraud-models
+        persistentVolumeClaim:
+          claimName: fraud-models
+      
+      # Restart policy
+      restartPolicy: Always
+
+---
+# Service for monitoring (optional)
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraud-detection-training
+  namespace: fusion-tenant-fraud-team-prod
+  labels:
+    app: fraud-detection
+    component: training
+spec:
+  selector:
+    app: fraud-detection
+    component: training
+  ports:
+  - name: metrics
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+
+# Made with Bob
