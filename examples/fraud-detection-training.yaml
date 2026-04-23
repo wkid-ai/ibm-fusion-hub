@@ -1,0 +1,122 @@
+---
+# Fraud Detection Training Deployment
+# Uses NVIDIA cuGraph for financial fraud detection
+# Requires: 2x H200 GPUs, fraud-data and fraud-models PVCs
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-detection-training
+  namespace: fusion-tenant-fraud-team-prod
+  labels:
+    app: fraud-detection
+    component: training
+    workload: ml-training
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fraud-detection
+      component: training
+  template:
+    metadata:
+      labels:
+        app: fraud-detection
+        component: training
+    spec:
+      # Use the tenant's service account
+      serviceAccountName: fraud-team-prod-sa
+      
+      # Node selection for GPU nodes
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+        gpu-model: "H200"
+      
+      containers:
+      - name: fraud-trainer
+        image: nvcr.io/nvidia/cugraph/financial-fraud-training:latest
+        imagePullPolicy: IfNotPresent
+        
+        # Request GPU resources
+        resources:
+          requests:
+            cpu: "8"
+            memory: "32Gi"
+            nvidia.com/gpu: "2"
+          limits:
+            cpu: "16"
+            memory: "64Gi"
+            nvidia.com/gpu: "2"
+        
+        # Mount data and model volumes
+        volumeMounts:
+        - name: fraud-data
+          mountPath: /data
+        - name: fraud-models
+          mountPath: /trained_models
+        
+        # Environment variables for training
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0,1"
+        - name: DATA_PATH
+          value: "/data"
+        - name: MODEL_OUTPUT_PATH
+          value: "/trained_models"
+        - name: BATCH_SIZE
+          value: "1024"
+        - name: EPOCHS
+          value: "100"
+        - name: LEARNING_RATE
+          value: "0.001"
+        
+        # Health checks
+        livenessProbe:
+          exec:
+            command:
+            - nvidia-smi
+          initialDelaySeconds: 30
+          periodSeconds: 60
+          timeoutSeconds: 10
+        
+        readinessProbe:
+          exec:
+            command:
+            - test
+            - -f
+            - /tmp/training_started
+          initialDelaySeconds: 10
+          periodSeconds: 10
+      
+      volumes:
+      - name: fraud-data
+        persistentVolumeClaim:
+          claimName: fraud-data
+      - name: fraud-models
+        persistentVolumeClaim:
+          claimName: fraud-models
+      
+      # Restart policy
+      restartPolicy: Always
+
+---
+# Service for monitoring (optional)
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraud-detection-training
+  namespace: fusion-tenant-fraud-team-prod
+  labels:
+    app: fraud-detection
+    component: training
+spec:
+  selector:
+    app: fraud-detection
+    component: training
+  ports:
+  - name: metrics
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+
+# Made with Bob
