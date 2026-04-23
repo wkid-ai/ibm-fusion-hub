@@ -26,7 +26,7 @@ spec:
       # Use the tenant's service account
       serviceAccountName: fraud-team-prod-sa
       
-      # Node selection for GPU nodes
+      # Node selection for GPU nodes (labels added for testing)
       nodeSelector:
         nvidia.com/gpu.present: "true"
         gpu-model: "H200"
@@ -36,16 +36,16 @@ spec:
         image: nvcr.io/nvidia/cugraph/financial-fraud-training:2.0.0
         imagePullPolicy: IfNotPresent
         
-        # Request GPU resources
+        # Request resources (GPU resources commented out for non-GPU test cluster)
         resources:
           requests:
-            cpu: "8"
-            memory: "32Gi"
-            nvidia.com/gpu: "2"
+            cpu: "2"
+            memory: "8Gi"
+            # nvidia.com/gpu: "2"  # Commented out for test cluster without GPUs
           limits:
-            cpu: "16"
-            memory: "64Gi"
-            nvidia.com/gpu: "2"
+            cpu: "4"
+            memory: "16Gi"
+            # nvidia.com/gpu: "2"  # Commented out for test cluster without GPUs
         
         # Mount data and model volumes
         volumeMounts:
