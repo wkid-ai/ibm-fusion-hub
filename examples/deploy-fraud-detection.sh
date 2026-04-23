@@ -17,7 +17,7 @@ log_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Configuration
-LOCAL_IMAGE="nvcr.io/nvidia/cugraph/financial-fraud-training:latest"
+LOCAL_IMAGE="nvcr.io/nvidia/cugraph/financial-fraud-training:2.0.0"
 NAMESPACE="fusion-tenant-fraud-team-prod"
 APP_NAME="fraud-detection-training"
 
@@ -109,7 +109,7 @@ else
     IMAGE_REF="$TARGET_IMAGE"
 fi
 
-sed "s|image: nvcr.io/nvidia/cugraph/financial-fraud-training:latest|image: $IMAGE_REF|g" \
+sed "s|image: nvcr.io/nvidia/cugraph/financial-fraud-training:2.0.0|image: $IMAGE_REF|g" \
     "$DEPLOY_FILE" > /tmp/fraud-detection-training-updated.yaml
 
 log_success "Deployment YAML updated"

@@ -33,7 +33,7 @@ spec:
       
       containers:
       - name: fraud-trainer
-        image: nvcr.io/nvidia/cugraph/financial-fraud-training:latest
+        image: nvcr.io/nvidia/cugraph/financial-fraud-training:2.0.0
         imagePullPolicy: IfNotPresent
         
         # Request GPU resources
