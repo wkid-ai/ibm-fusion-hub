@@ -207,8 +207,10 @@ EOF
         log_info "GPU resources enabled: $gpu_count x $gpu_type"
         
         # Update ResourceQuota to include GPU
+        # Escape the forward slash in the resource name for JSON patch path
+        local gpu_type_escaped="${gpu_type//\//~1}"
         oc patch resourcequota ${tenant_id}-quota -n ${namespace} --type=json -p="[
-          {\"op\": \"add\", \"path\": \"/spec/hard/${gpu_type//\//-}\", \"value\": \"${gpu_count}\"}
+          {\"op\": \"add\", \"path\": \"/spec/hard/${gpu_type_escaped}\", \"value\": \"${gpu_count}\"}
         ]"
     fi
     
