@@ -51,9 +51,19 @@ log_info "Logging into OpenShift registry..."
 TOKEN=$(oc whoami -t)
 
 if [ -n "$REGISTRY" ] && [[ "$REGISTRY" != *"svc:5000"* ]]; then
-    # External registry - use podman login
-    echo "$TOKEN" | podman login -u $(oc whoami) --password-stdin $REGISTRY --tls-verify=false
-    log_success "Logged into external registry"
+    # External registry - use podman login with token
+    if ! echo "$TOKEN" | podman login -u "$(oc whoami)" --password-stdin "$REGISTRY" --tls-verify=false 2>/dev/null; then
+        log_warning "Podman login failed, trying with 'kubeadmin' user..."
+        if ! echo "$TOKEN" | podman login -u kubeadmin --password-stdin "$REGISTRY" --tls-verify=false 2>/dev/null; then
+            log_warning "External registry login failed, will use port-forward method instead"
+            # Force internal registry method
+            REGISTRY="image-registry.openshift-image-registry.svc:5000"
+        else
+            log_success "Logged into external registry with kubeadmin"
+        fi
+    else
+        log_success "Logged into external registry"
+    fi
 else
     log_info "Using internal registry (no external login needed)"
 fi
