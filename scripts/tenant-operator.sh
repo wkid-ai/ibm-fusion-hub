@@ -71,6 +71,11 @@ EOF
     local max_pods=$(yq eval '.spec.quotas.maxPods' "$tenant_file")
     local ephemeral_storage=$(yq eval '.spec.resources.storage.ephemeralStorage' "$tenant_file")
     
+    # Set default ephemeral storage if not specified or null
+    if [ "$ephemeral_storage" = "null" ] || [ -z "$ephemeral_storage" ]; then
+        ephemeral_storage="50Gi"
+    fi
+    
     # Create ResourceQuota
     log_info "Creating ResourceQuota..."
     cat <<EOF | oc apply -f -
@@ -87,7 +92,7 @@ spec:
     limits.memory: "${memory_limit}"
     pods: "${max_pods}"
     persistentvolumeclaims: "10"
-    requests.storage: "10Ti"
+    requests.storage: "20Ti"
     services: "$(yq eval '.spec.quotas.maxServices' "$tenant_file")"
     secrets: "$(yq eval '.spec.quotas.maxSecrets' "$tenant_file")"
     configmaps: "$(yq eval '.spec.quotas.maxConfigMaps' "$tenant_file")"
@@ -110,12 +115,15 @@ spec:
     min:
       cpu: "100m"
       memory: "128Mi"
+      ephemeral-storage: "1Gi"
     default:
       cpu: "500m"
       memory: "512Mi"
+      ephemeral-storage: "10Gi"
     defaultRequest:
       cpu: "250m"
       memory: "256Mi"
+      ephemeral-storage: "5Gi"
     type: Container
   - max:
       cpu: "${cpu_limit}"

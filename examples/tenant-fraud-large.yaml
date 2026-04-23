@@ -1,0 +1,68 @@
+---
+apiVersion: fusion.ibm.com/v1alpha1
+kind: FusionTenant
+metadata:
+  name: tenant-fraud-team
+  labels:
+    environment: production
+    size: large
+    workload: fraud
+spec:
+  tenantId: "fraud-team-prod"
+  displayName: "Fraud Production"
+  description: "Large GPU-enabled environment for fraud detection ML models"
+  
+  resources:
+    compute:
+      cpuLimit: "128"
+      cpuRequest: "16"
+      memoryLimit: "512Gi"
+      memoryRequest: "64Gi"
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+        workload-type: "compute-intensive"
+    
+    gpu:
+      enabled: true
+      count: 2
+      type: "nvidia.com/gpu"
+      model: "H200"
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+        gpu-model: "H200"
+    
+    storage:
+      persistentVolumes:
+      - name: fraud-data
+        size: "2Ti"
+        storageClass: "ocs-storagecluster-cephfs"
+        accessModes:
+        - ReadWriteMany
+      - name: fraud-models
+        size: "500Gi"
+        storageClass: "ocs-storagecluster-cephfs"
+        accessModes:
+        - ReadWriteMany
+      ephemeralStorage: "100Gi"
+  
+  networking:
+    isolation: true
+    allowedNamespaces:
+    - "fusion-hub-system"
+    - "ml-shared-services"
+    ingressEnabled: true
+    egressEnabled: true
+  
+  security:
+    podSecurityStandard: baseline
+    allowPrivileged: false
+    allowHostNetwork: false
+    allowHostPID: false
+  
+  quotas:
+    maxPods: 200
+    maxServices: 30
+    maxSecrets: 50
+    maxConfigMaps: 50
+
+# Made with Bob
